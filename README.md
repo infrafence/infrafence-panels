@@ -6,6 +6,7 @@ Plugins that bring [InfraFence](https://infrafence.com) server protection into t
 |---|---|---|---|
 | [`whm/`](whm/) | cPanel & WHM (WHM » Plugins) | available | [WHM plugin](https://infrafence.com/docs/whm-plugin) |
 | [`plesk/`](plesk/) | Plesk Obsidian extension | in development | [Plesk extension](https://infrafence.com/docs/plesk-extension) |
+| [`directadmin/`](directadmin/) | DirectAdmin plugin (admin level, Extra Features) | in development | [directadmin/README.md](directadmin/README.md) |
 
 **Available (WHM):** included in the Basic, Pro and AutoMode plans (not Starter). Install it from your
 InfraFence dashboard (Panels › cPanel & WHM). On Starter, or when the subscription is no longer active, the
@@ -14,6 +15,11 @@ build the packages from source (see [whm/README.md](whm/README.md)).
 
 **In development (Plesk):** the Plesk extension is not ready for production servers yet. It will be included
 in the same paid plans.
+
+**In development (DirectAdmin):** the DirectAdmin plugin has the same screens as the WHM plugin, in the same six
+languages, inside DirectAdmin's Evolution skin. It is not ready for production servers yet and has not been tried
+on a real DirectAdmin server. It will be included in the same paid plans. See
+[directadmin/README.md](directadmin/README.md).
 
 **WHM Overview:** the WHM plugin opens on an Overview with the protection status, the security score and
 grade, the last 24 hours' critical events still open (problems resolved in the dashboard or by the agent,

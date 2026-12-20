@@ -1,0 +1,38 @@
+[%#
+  DirectAdmin » InfraFence (admin level): the page of admin/index.raw, which
+  DirectAdmin's own page (admin/index.html) frames under its menu. All values
+  are escaped with the html filter where they are printed.
+-%]
+[%- SET L = data.L -%]
+[%- WRAPPER 'infrafence/_page.tmpl' -%]
+[% INCLUDE 'infrafence/_style.tmpl' %]
+<div id="ifn" class="ifn" lang="[% L.lang | html %]">
+[% INCLUDE 'infrafence/_language.tmpl' %]
+[%- IF data.view == 'not_installed' %]
+[% INCLUDE 'infrafence/view_not_installed.tmpl' %]
+[%- ELSIF data.view == 'denied' %]
+[% INCLUDE 'infrafence/_alerts.tmpl' %]
+[%- ELSE %]
+[% INCLUDE 'infrafence/_nav.tmpl' %]
+[% INCLUDE 'infrafence/_alerts.tmpl' %]
+[%- SWITCH data.view %]
+[%- CASE 'overview' %][% INCLUDE 'infrafence/view_overview.tmpl' %]
+[%- CASE 'bans' %][% INCLUDE 'infrafence/view_bans.tmpl' %]
+[%- CASE 'allowlist' %][% INCLUDE 'infrafence/view_allowlist.tmpl' %]
+[%- CASE 'logins' %][% INCLUDE 'infrafence/view_logins.tmpl' %]
+[%- CASE 'clients' %][% INCLUDE 'infrafence/view_clients.tmpl' %]
+[%- CASE 'findings' %][% INCLUDE 'infrafence/view_findings.tmpl' %]
+[%- CASE 'events' %][% INCLUDE 'infrafence/view_events.tmpl' %]
+[%- CASE 'coexistence' %][% INCLUDE 'infrafence/view_coexistence.tmpl' %]
+[%- CASE 'sites' %][% INCLUDE 'infrafence/view_sites.tmpl' %]
+[%- CASE 'confirm' %][% INCLUDE 'infrafence/view_confirm.tmpl' %]
+[%- CASE 'language' %]<p><a href="[% data.script | html %]?page=[% data.page | uri | html %]">[% L.t('lang.back') | html %]</a></p>
+[%- END %]
+[%- END %]
+<p class="ifn-foot text-muted">
+  [% L.t('footer.plugin', version => data.version) | html %]
+  &middot; <a href="[% data.site_url | html %]" target="_blank" rel="noopener noreferrer">infrafence.com</a>
+</p>
+</div>
+[% INCLUDE 'infrafence/_script.tmpl' %]
+[%- END -%]

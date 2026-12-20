@@ -1,0 +1,26 @@
+# Test image: a distribution DirectAdmin supports, with its system Perl and no
+# Template Toolkit package, plus the copy of Template Toolkit the release
+# carries (packaging/vendor-tt.sh) in /opt/infrafence-tt. On the RHEL family,
+# only the Perl modules install.sh checks for (PERL_MODULES in
+# plugin/scripts/common.sh, by what they provide) and those the tests use are
+# installed, not the whole `perl` set, so a module missing from that list
+# fails the tests.
+# Build context: directadmin/.
+ARG BASE=debian:12
+FROM ${BASE}
+COPY packaging/vendor-tt.sh /tmp/vendor-tt.sh
+RUN set -e; \
+    if command -v apt-get >/dev/null; then \
+      apt-get -qq update && DEBIAN_FRONTEND=noninteractive apt-get -qq install -y --no-install-recommends \
+        perl curl ca-certificates procps gcc libc6-dev passwd >/dev/null && rm -rf /var/lib/apt/lists/*; \
+    else \
+      dnf -y -q install perl-interpreter \
+        'perl(JSON::PP)' 'perl(Digest::SHA)' 'perl(Time::HiRes)' 'perl(Time::Local)' 'perl(IO::Select)' \
+        'perl(Socket)' 'perl(Cwd)' 'perl(Fcntl)' 'perl(POSIX)' 'perl(File::Basename)' 'perl(File::Spec)' \
+        'perl(File::Path)' 'perl(Scalar::Util)' 'perl(Exporter)' 'perl(constant)' 'perl(base)' 'perl(lib)' \
+        'perl(locale)' 'perl(overload)' 'perl(bytes)' 'perl(Encode)' \
+        'perl(Test::More)' perl-Test-Harness 'perl(FindBin)' 'perl(File::Temp)' 'perl(Data::Dumper)' 'perl(Getopt::Long)' 'perl(Carp)' \
+        procps-ng gcc glibc-devel shadow-utils tar gzip findutils diffutils >/dev/null && dnf clean all >/dev/null; \
+    fi; \
+    sh /tmp/vendor-tt.sh /opt/infrafence-tt
+WORKDIR /src/directadmin

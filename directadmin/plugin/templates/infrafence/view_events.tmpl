@@ -1,0 +1,66 @@
+<div class="ifn-head">
+  <h2>[% L.t('events.title') | html %]</h2>
+  <p class="text-muted">[% L.t('events.intro') | html %]</p>
+</div>
+[%- IF data.any_events %]
+<ul class="nav nav-pills ifn-pills" aria-label="[% L.t('col.state') | html %]">
+[%- FOREACH k IN data.states %]
+  <li[% IF k == data.state_filter %] class="active"[% END %]><a href="[% data.script | html %]?page=events&amp;state=[% k | uri | html %]&amp;severity=[% data.severity | uri | html %]&amp;limit=[% data.limit | uri | html %]"[% IF k == data.state_filter %] aria-current="true"[% END %]>[% L.t('events.state.' _ k) | html %] <span class="badge">[% data.state_count.$k || 0 | html %]</span></a></li>
+[%- END %]
+</ul>
+<ul class="nav nav-pills ifn-pills" aria-label="[% L.t('col.severity') | html %]">
+[%- FOREACH k IN data.severities %]
+  <li[% IF k == data.severity %] class="active"[% END %]><a href="[% data.script | html %]?page=events&amp;severity=[% k | uri | html %]&amp;state=[% data.state_filter | uri | html %]&amp;limit=[% data.limit | uri | html %]"[% IF k == data.severity %] aria-current="true"[% END %]>[% L.t('events.severity.' _ k) | html %] <span class="badge">[% data.sev_count.$k || 0 | html %]</span></a></li>
+[%- END %]
+</ul>
+[%- END %]
+[%- IF data.events.size %]
+[% INCLUDE 'infrafence/_toolbar.tmpl' table = 'ifn-events' %]
+<div class="table-responsive">
+<table class="table table-striped table-condensed ifn-table" id="ifn-events">
+  <thead><tr>
+    <th scope="col">[% L.t('col.time') | html %]</th>
+    <th scope="col">[% L.t('col.event') | html %]</th>
+    <th scope="col">[% L.t('col.severity') | html %]</th>
+    <th scope="col">[% L.t('col.state') | html %]</th>
+    <th scope="col">[% L.t('col.source_ip') | html %]</th>
+    <th scope="col">[% L.t('col.reported_by') | html %]</th>
+  </tr></thead>
+  <tbody>
+  [%- FOREACH e IN data.events %]
+  <tr>
+    <td class="ifn-nowrap"><time datetime="[% e.time | html %]">[% L.time(e.time) | html %]</time></td>
+    <td>[% L.label('event', e.type) | html %]
+      [%- IF e.facts.size || e.cves.size %]
+      <details class="ifn-event-details">
+        <summary>[% IF e.summary %]<span class="ifn-mono">[% e.summary | html %]</span>[% ELSE %][% L.t('events.details') | html %][% END %]</summary>
+        <table class="table ifn-dl ifn-facts">
+          [%- FOREACH f IN e.facts %]
+          <tr><th scope="row">[% L.t('detail.' _ f.key) | html %]</th><td class="ifn-mono">[% IF f.key == 'waf_ruleset' || f.key == 'attack_type' %][% L.label(f.key, f.value) | html %][% ELSE %][% f.value | html %][% END %]</td></tr>
+          [%- END %]
+          [%- IF e.cves.size %]
+          <tr><th scope="row">[% L.t('detail.cve') | html %]</th><td class="ifn-mono">[% FOREACH c IN e.cves %]<a href="[% data.exploitation_url | html %]?cve=[% c | uri | html %]" target="_blank" rel="noopener noreferrer" title="[% L.t('detail.cve_link') | html %]">[% c | html %]</a>[% UNLESS loop.last %], [% END %][% END %]</td></tr>
+          [%- END %]
+        </table>
+      </details>
+      [%- END %]
+    </td>
+    <td><span class="label label-[% data.sev_class.${e.severity} || 'default' | html %]">[% L.label('severity', e.severity) | html %]</span></td>
+    <td>[% IF e.state_view == 'resolved' %]<span class="label label-success">[% L.t('state.resolved') | html %]</span>
+      <small class="ifn-detail ifn-state-resolved">[% IF e.resolved_how %][% L.label('resolved_how', e.resolved_how) | html %] &middot; [% END %]<time datetime="[% e.resolved_at | html %]">[% L.time(e.resolved_at) | html %]</time></small>
+      [%- ELSIF e.state_view == 'open' %][% L.t('state.open') | html %]
+      [%- ELSE %]<span class="text-muted">&ndash;</span>[% END %]</td>
+    <td class="ifn-ip">[% IF e.source_ip %][% e.source_ip | html %][% ELSE %]<span class="text-muted">&ndash;</span>[% END %]</td>
+    <td>[% IF e.source %][% L.label('event_source', e.source) | html %][% ELSE %]<span class="text-muted">&ndash;</span>[% END %]</td>
+  </tr>
+  [%- END %]
+  </tbody>
+</table>
+</div>
+[%- ELSIF data.gate %]
+<div class="ifn-empty"><p>[% L.t('gate.empty') | html %]</p></div>
+[%- ELSIF data.any_events %]
+<div class="ifn-empty"><p>[% L.t('events.empty_filter') | html %]</p></div>
+[%- ELSIF !data.list_error %]
+<div class="ifn-empty"><p>[% L.t('events.empty') | html %]</p></div>
+[%- END %]

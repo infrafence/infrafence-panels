@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!--
+  Development stand-in for DirectAdmin's Evolution skin around an admin plugin
+  page, used only by dev/render for screenshots outside DirectAdmin. A plain
+  approximation of the frame (top bar, menu, breadcrumb, content card); the
+  frame and its script are those admin/index.html prints. {SRC} is replaced
+  with the rendered screen.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InfraFence | DirectAdmin</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.5 "Open Sans", -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #2d3138; background: #eef1f5; }
+  .da-top { height: 56px; background: #fff; border-bottom: 1px solid #dde2e8; display: flex; align-items: center; padding: 0 20px; gap: 16px; }
+  .da-logo { font-weight: 700; font-size: 18px; color: #1d3a63; letter-spacing: .2px; }
+  .da-logo span { color: #2f6fd0; }
+  .da-search { flex: 0 1 320px; height: 32px; border: 1px solid #dde2e8; border-radius: 16px; background: #f6f8fa; }
+  .da-user { margin-left: auto; color: #5f6670; font-size: 12px; }
+  .da-wrap { display: flex; min-height: calc(100vh - 56px); }
+  .da-side { width: 230px; flex: none; background: #1d2b3e; color: #c9d3e0; padding: 14px 0; }
+  .da-side h4 { margin: 14px 20px 6px; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: #7f8ea3; font-weight: 600; }
+  .da-side a { display: block; padding: 7px 20px; color: #c9d3e0; text-decoration: none; }
+  .da-side a.on { background: #2a3d57; color: #fff; border-left: 3px solid #2f6fd0; padding-left: 17px; }
+  .da-main { flex: 1; min-width: 0; padding: 18px 26px 32px; }
+  .da-crumb { font-size: 12px; color: #6b7280; margin-bottom: 8px; }
+  .da-title { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 600; margin: 0 0 14px; color: #23272e; }
+  .da-title img { width: 30px; height: 30px; }
+  .da-card { background: #fff; border: 1px solid #dde2e8; border-radius: 8px; padding: 18px 20px; }
+  @media (max-width: 800px) { .da-side { display: none; } .da-main { padding: 12px; } }
+</style>
+</head>
+<body>
+<div class="da-top"><span class="da-logo">Direct<span>Admin</span></span><span class="da-search"></span><span class="da-user">admin &middot; Admin level</span></div>
+<div class="da-wrap">
+  <nav class="da-side" aria-label="DirectAdmin">
+    <h4>Server Manager</h4><a href="#">Administrator Settings</a><a href="#">Service Monitor</a><a href="#">Brute Force Monitor</a>
+    <h4>Account Manager</h4><a href="#">List Users</a><a href="#">Create Reseller</a>
+    <h4>Extra Features</h4><a href="#">Plugin Manager</a><a class="on" href="#">InfraFence</a>
+  </nav>
+  <main class="da-main">
+    <div class="da-crumb">Admin &rsaquo; Extra Features &rsaquo; InfraFence</div>
+    <div class="da-card">
+<iframe id="infrafence-frame" src="{SRC}" title="InfraFence"
+  style="display:block;width:100%;height:80vh;min-height:640px;border:0;background:transparent"></iframe>
+<script>
+(function () {
+  "use strict";
+  var frame = document.getElementById("infrafence-frame");
+  if (!frame || !window.addEventListener) { return; }
+  window.addEventListener("message", function (ev) {
+    if (ev.origin !== window.location.origin || ev.source !== frame.contentWindow) { return; }
+    var d = ev.data;
+    if (d && d.infrafence === "height" && typeof d.height === "number" && d.height > 0 && d.height < 100000) {
+      frame.style.height = Math.ceil(d.height) + "px";
+      frame.style.minHeight = "0";
+    }
+  });
+})();
+</script>
+    </div>
+  </main>
+</div>
+</body>
+</html>
