@@ -1,0 +1,43 @@
+#!/usr/bin/perl
+
+# First of all, before any other file is read: this process is made not
+# dumpable (prctl PR_SET_DUMPABLE 0), so that no other process of the admin's
+# UNIX account (a website, a cron job) can read its environment, which holds
+# DirectAdmin's SESSION_ID and SESSION_KEY, or attach to it with ptrace. The
+# setuid gate runs only for a parent that is not dumpable. Until this block
+# has run (Perl starting, then Config.pm, to know the machine) the process is
+# still dumpable: that window is as short as Perl allows.
+BEGIN {
+    require Config;
+    # prctl's system call number on the machines the plugin is built for.
+    my %prctl = ( x86_64 => 157, aarch64 => 167 );
+    my ($arch) = ( $Config::Config{archname} || '' ) =~ /\A([^-]+)/;
+    my $nr = $prctl{ $arch || '' };
+    # PR_SET_DUMPABLE is 4, PR_GET_DUMPABLE 3. Anywhere else, the gate refuses
+    # (page_unprotected) and the page says so.
+    $InfraFence::DA::NOT_DUMPABLE = defined $nr && syscall( $nr, 4, 0, 0, 0, 0 ) == 0 && syscall( $nr, 3, 0, 0, 0, 0 ) == 0;
+}
+
+# DirectAdmin » InfraFence (admin level), in RAW mode: the script prints the
+# whole HTTP response (status line, headers, page). DirectAdmin's own page,
+# index.html, shows it in a frame under DirectAdmin's menu.
+# Installed as /usr/local/directadmin/plugins/infrafence/admin/index.raw
+
+use strict;
+use warnings;
+
+# The plugin's own modules first, then its copy of Template Toolkit.
+use lib '/usr/local/directadmin/plugins/infrafence/lib';
+
+my $ok = eval {
+    require InfraFence::DA::CGI;
+    InfraFence::DA::CGI::main();
+    1;
+};
+unless ($ok) {
+    # DirectAdmin discards stderr; the reason stays out of the page.
+    print STDERR "infrafence: $@";
+    print "HTTP/1.1 500 Internal Server Error\r\nContent-Type: text/plain; charset=utf-8\r\nCache-Control: no-store\r\n\r\n";
+    print "InfraFence: the plugin could not show this page.\n";
+}
+exit 0;

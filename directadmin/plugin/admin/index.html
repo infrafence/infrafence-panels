@@ -1,0 +1,34 @@
+#!/usr/bin/perl
+
+# DirectAdmin » InfraFence (admin level): DirectAdmin puts what this prints
+# into its own page (skin, menu, header). It shows the plugin, index.raw, in a
+# frame of the same origin, which tells this page its height.
+# Installed as /usr/local/directadmin/plugins/infrafence/admin/index.html
+
+use strict;
+use warnings;
+
+# Only the tab may be passed on (a link to /CMD_PLUGINS_ADMIN/infrafence/?page=bans).
+my ($page) = ( $ENV{QUERY_STRING} || '' ) =~ /(?:\A|&)page=([a-z]{1,20})(?:&|\z)/;
+my $src = 'index.raw' . ( defined $page ? "?page=$page" : '' );
+
+print <<"HTML";
+<iframe id="infrafence-frame" src="$src" title="InfraFence"
+  style="display:block;width:100%;height:80vh;min-height:640px;border:0;background:transparent"></iframe>
+<script>
+(function () {
+  "use strict";
+  var frame = document.getElementById("infrafence-frame");
+  if (!frame || !window.addEventListener) { return; }
+  window.addEventListener("message", function (ev) {
+    if (ev.origin !== window.location.origin || ev.source !== frame.contentWindow) { return; }
+    var d = ev.data;
+    if (d && d.infrafence === "height" && typeof d.height === "number" && d.height > 0 && d.height < 100000) {
+      frame.style.height = Math.ceil(d.height) + "px";
+      frame.style.minHeight = "0";
+    }
+  });
+})();
+</script>
+HTML
+exit 0;
