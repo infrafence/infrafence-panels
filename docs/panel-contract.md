@@ -8,7 +8,7 @@ command, as root, and read JSON from stdout:
 - **WHM:** the CGI runs as root and calls the binary directly.
 - **Plesk:** the extension runs as `psaadm`. It calls a root wrapper in `/usr/local/psa/admin/sbin/modules/infrafence/`
   through `pm_ApiCli::callSbin`.
-- **DirectAdmin** (in development): the admin pages run as the logged-in admin's own UNIX account. They call a
+- **DirectAdmin**: the admin pages run as the logged-in admin's own UNIX account. They call a
   setuid-root gate, `/usr/local/libexec/infrafence-da/infrafence-gate`, which runs only for a DirectAdmin admin
   (`admin.list`) with a live DirectAdmin session, called by the plugin page (which makes itself not dumpable,
   so other processes of the admin account cannot borrow it) and started by DirectAdmin itself running as root.

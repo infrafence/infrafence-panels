@@ -1,12 +1,12 @@
 # InfraFence for DirectAdmin
 
-**Status: in development.** Not ready for production servers yet, and not yet tried on a real DirectAdmin
-server (see [TESTING.md](TESTING.md)).
+**Status: available.** Install it from your InfraFence dashboard (Panels › DirectAdmin); it needs agent
+1.0.50 or later. How it is tested: [TESTING.md](TESTING.md).
 
 A DirectAdmin plugin for the admin level: **Extra Features » InfraFence**, inside the Evolution skin. It
 shows what the InfraFence agent on the server is doing and lets you act on it. It has the same screens as the
-[WHM plugin](../whm/README.md), in the same six languages, and the same plans: **Basic, Pro and AutoMode** (not
-Starter).
+[WHM plugin](../whm/README.md), in the same six languages, and the same plans: **Basic, Pro and AutoMode** and the
+free trial (not Starter).
 
 | Screen | What it shows |
 |---|---|

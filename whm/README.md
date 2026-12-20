@@ -2,7 +2,7 @@
 
 A WHM plugin for root: **WHM » Plugins » InfraFence**. It shows what the InfraFence agent on the server
 is doing and lets you act on it, inside WHM's own interface. It is included in the **Basic, Pro and AutoMode**
-plans (not Starter): install it from your InfraFence dashboard (Panel plugins › cPanel & WHM). Install guide on the
+plans and in the free trial (not Starter): install it from your InfraFence dashboard (Panel plugins › cPanel & WHM). Install guide on the
 site: [WHM plugin](https://infrafence.com/docs/whm-plugin).
 
 | Screen | What it shows |
