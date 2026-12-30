@@ -10,7 +10,8 @@ Development only. Never install this on a production server.
 
 Switches (files, because the Plesk wrapper clears the environment):
   /etc/infrafence-mock/mode    "running" (default), "stopped", "disconnected", "monitor" (monitor_mode)
-                               or "suspended" (plan server limit exceeded)
+                               or "suspended" (plan server limit exceeded); "starter", "unpaid" or "unknown":
+                               the organization is not entitled to the plugin
                                ($INFRAFENCE_MOCK_MODE wins when set, for dev/check-mock.py)
   /etc/infrafence-mock/delay   seconds to wait before answering (to test timeouts)
   /etc/infrafence-mock/own     the server's own addresses, separated by spaces (for allow's own_address)
@@ -28,6 +29,7 @@ from datetime import datetime, timedelta, timezone
 HERE = os.path.dirname(os.path.realpath(__file__))
 FIXTURES = os.environ.get("INFRAFENCE_MOCK_FIXTURES") or os.path.join(HERE, "fixtures")
 STATE_FILE = os.environ.get("INFRAFENCE_MOCK_STATE", "/var/lib/infrafence-mock/state.json")
+ON_PLESK = os.path.exists("/usr/local/psa")
 SWITCHES = "/etc/infrafence-mock"
 ANCHOR = datetime(2026, 10, 16, 12, 0, 0, tzinfo=timezone.utc)
 
@@ -43,7 +45,17 @@ COMMANDS = {
     "events": ({"--limit", "--since"}, 0, False),
     "coexistence": (set(), 0, False),
     "sites": (set(), 0, False),
+    "map": ({"--hours"}, 0, False),
+    "score": (set(), 0, False),
+    "ssh-logins": ({"--limit"}, 0, False),
+    "db-clients": (set(), 0, False),
     "scan": ({"--actor"}, 1, True),
+}
+# Not entitled: the status fields, and the reference error every other command answers.
+GATES = {
+    "starter": ({"plan": "starter"}, "plan_required"),
+    "unpaid": ({"plan": "basic", "protection": "disabled", "connected": False}, "unpaid"),
+    "unknown": ({"plan": None}, "unknown"),
 }
 ACTOR = re.compile(r"^[A-Za-z0-9._@+-]{1,64}$")
 
@@ -96,7 +108,14 @@ def shift_times(value, delta):
 
 def fixture(name):
     with open(os.path.join(FIXTURES, name + ".json")) as f:
-        data = json.load(f)
+        text = f.read()
+    if ON_PLESK:
+        # The reference outputs are a cPanel server's: Plesk's paths and sources instead.
+        text = re.sub(r"/home/(\w+)/public_html", r"/var/www/vhosts/\1.example/httpdocs", text)
+        text = text.replace("cpanel_access_hosts", "mysql_grants").replace("ea-php82", "plesk-php82")
+        text = text.replace('"control_panel":"cpanel"', '"control_panel":"plesk"')
+        text = re.sub(r'"(plugin_installed|plugin_latest)":"[^"]*"', r'"\1":null', text)
+    data = json.loads(text)
     return shift_times(data, now() - ANCHOR)
 
 
@@ -153,6 +172,8 @@ def parse(argv):
         raise Fail("invalid_actor", "--actor must be 1-64 of A-Z a-z 0-9 . _ @ - +")
     if "--limit" in options and not (options["--limit"].isdigit() and 1 <= int(options["--limit"]) <= 500):
         raise Fail("bad_request", "--limit must be 1-500")
+    if options.get("--hours", "24") not in ("24", "168"):
+        raise Fail("bad_request", "--hours must be 24 or 168")
     if "--note" in options:
         note = options["--note"]
         if len(note.encode()) > 200 or any(ord(c) < 32 or ord(c) == 127 for c in note):
@@ -214,7 +235,13 @@ def main(argv):
             data["last_heartbeat"] = iso(now() - timedelta(seconds=40))
         data["monitor_mode"] = mode == "monitor"
         data["suspended"] = mode == "suspended"
+        if mode in GATES:
+            fields, entitlement = GATES[mode]
+            data.update(fields, entitled=False, entitlement=entitlement)
         reply(data)
+
+    if mode in GATES:
+        reply(fixture("error_" + GATES[mode][1]), 1)
 
     if command == "coexistence":
         data = fixture("coexistence")
@@ -256,6 +283,22 @@ def main(argv):
             cutoff = since_cutoff(options["--since"])
             events = [e for e in events if parse_time(e["time"]) >= cutoff]
         reply({"agent_running": True, "events": limit(events, options), "ok": True})
+
+    if command == "map":
+        data = fixture("map")
+        data["hours"] = int(options.get("--hours", 24))
+        if data["hours"] == 168:
+            for item in data["countries"] + data["categories"] + [data["total"]]:
+                item["attacks"] *= 6
+        reply(data)
+
+    if command in ("score", "db-clients"):
+        reply(fixture(command.replace("-", "_")))
+
+    if command == "ssh-logins":
+        data = fixture("ssh_logins")
+        data["logins"] = limit(data["logins"], options)
+        reply(data)
 
     target, actor = positional[0], options["--actor"]
 

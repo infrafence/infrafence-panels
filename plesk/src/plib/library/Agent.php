@@ -13,7 +13,9 @@ class Modules_Infrafence_Agent
 {
     const WRAPPER = 'infrafence-panel';
 
-    const READ_COMMANDS = ['status', 'bans', 'allowlist', 'findings', 'events', 'coexistence', 'sites'];
+    const READ_COMMANDS = [
+        'status', 'bans', 'allowlist', 'findings', 'events', 'coexistence', 'sites', 'map', 'score', 'ssh-logins', 'db-clients',
+    ];
     const WRITE_COMMANDS = ['unban', 'allow', 'disallow', 'scan'];
 
     /** The wrapper's own limit for one agent call, in seconds. */
@@ -100,6 +102,31 @@ class Modules_Infrafence_Agent
         $text = preg_replace('/[\x00-\x1F\x7F]|\xC2[\x80-\x9F]/', ' ', $text);
 
         return mb_strimwidth((string)$text, 0, 300, '...', 'UTF-8');
+    }
+
+    /**
+     * 'ok' when the plugin may show data and act, else plan_required (a plan without the plugins),
+     * unpaid (protection switched off) or unknown (no plan from the dashboard yet). Agents 1.0.34 and
+     * later say it themselves and refuse the other commands; older ones send plan and protection only.
+     */
+    public static function entitlement(array $status): string
+    {
+        if (empty($status['ok']) || empty($status['agent_running'])) {
+            return 'unknown';
+        }
+        $entitlement = $status['entitlement'] ?? null;
+        if (in_array($entitlement, ['ok', 'plan_required', 'unpaid', 'unknown'], true)) {
+            return $entitlement;
+        }
+        $plan = $status['plan'] ?? null;
+        if (is_string($plan) && $plan !== '' && !in_array($plan, ['basic', 'pro', 'automode'], true)) {
+            return 'plan_required';
+        }
+        if (($status['protection'] ?? null) === 'disabled') {
+            return 'unpaid';
+        }
+
+        return is_string($plan) && $plan !== '' && ($status['entitled'] ?? true) ? 'ok' : 'unknown';
     }
 
     public static function error(string $code): array

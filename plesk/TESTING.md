@@ -1,8 +1,8 @@
 # Testing the Plesk extension
 
 Everything the agent returns is **server-wide**: every account's sites, bans, events and findings, and
-the server's allow list (docs/panel-json.md, "Who may see it"). The agent has no notion of resellers or
-customers, so v1 is for the Plesk administrator only: every controller is admin-only, the buttons and the
+the server's whitelist (docs/panel-json.md, "Who may see it"). The agent has no notion of resellers or
+customers, so the extension is for the Plesk administrator only: every controller is admin-only, the buttons and the
 Home block exist only in administrator places, and the root wrapper can be run only by Plesk through
 `callSbin`. The Security checklist below checks that a customer gets nothing.
 
@@ -13,7 +13,7 @@ release). Never install the mock agent on a production or customer server.
 
 ```sh
 cd plesk
-./build.sh            # → dist/infrafence-plesk-1.0.0-1.zip
+./build.sh            # → dist/infrafence-plesk-1.0.0.zip
 ```
 
 ## 2. Quick test in Docker (plesk/plesk image)
@@ -30,8 +30,8 @@ docker run -d --platform linux/amd64 --name plesk-test \
   -v /sys/fs/cgroup:/sys/fs/cgroup:rw --cgroupns=host \
   plesk/plesk:latest
 
-docker cp dist/infrafence-plesk-1.0.0-1.zip plesk-test:/root/
-docker exec plesk-test plesk bin extension -i /root/infrafence-plesk-1.0.0-1.zip
+docker cp dist/infrafence-plesk-1.0.0.zip plesk-test:/root/
+docker exec plesk-test plesk bin extension -i /root/infrafence-plesk-1.0.0.zip
 dev/install-mock.sh plesk-test
 docker exec plesk-test plesk bin subscription --create blog-example.org -owner admin \
   -service-plan "Default Domain" -ip "$(docker exec plesk-test plesk bin ipmanage -l | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | head -1)" \
@@ -58,7 +58,7 @@ of RAM or more, with a public or private IP you can reach.
    components (Tools & Settings › Updates › Add/Remove Components), and Imunify360 from the catalog on a
    separate VM.
 3. Create two or three subscriptions with hosting, so that the Domains screen has rows.
-4. Copy the zip to the VM and install it: `plesk bin extension -i infrafence-plesk-1.0.0-1.zip`.
+4. Copy the zip to the VM and install it: `plesk bin extension -i infrafence-plesk-1.0.0.zip`.
 5. Agent:
    - **with the real agent**: install it with the command shown on the extension's "not installed" screen
      and enroll the VM in a test organisation in the dashboard;
@@ -72,11 +72,11 @@ of RAM or more, with a public or private IP you can reach.
 The mock answers with the agent's reference outputs (`dev/fixtures/`, a cPanel server: `/home/...` document
 roots). Switches, as root:
 
-- `echo running|stopped|disconnected|monitor|suspended > /etc/infrafence-mock/mode`
+- `echo running|stopped|disconnected|monitor|suspended|starter|unpaid|unknown > /etc/infrafence-mock/mode`
 - `echo "192.0.2.10" > /etc/infrafence-mock/own` makes those addresses the server's own (allow answers
   `already` with `own_address: true`).
 - `echo 30 > /etc/infrafence-mock/delay` makes it slower than the wrapper's 25 s timeout; `echo 0` to undo.
-- State (unbans, allow-list changes, the running scan) is in `/var/lib/infrafence-mock/state.json`; write
+- State (unbans, whitelist changes, the running scan) is in `/var/lib/infrafence-mock/state.json`; write
   `{"unbanned":[],"allowed":[],"disallowed":[],"scan_started":null,"events":[]}` into it to start again.
 - To try "Scan now" for real, add a Plesk site to the **installed** copy,
   `/usr/local/share/infrafence-mock/fixtures/sites.json`, for example
@@ -97,12 +97,14 @@ roots). Switches, as root:
 
 - [ ] Overview: Protected, version 1.0.23, last heartbeat and last sync "just now", Mode, plan Pro, AutoMode
       "Not reported by the dashboard", Server ID 42, and "Open in InfraFence" opens
-      `https://app.infrafence.com/servers/42` in a new tab. The three counts link to their tabs.
+      `https://app.infrafence.com/servers/42` in a new tab. The figures link to their tabs. Score 72, grade C; the map
+      changes between 24 h and 7 days.
 - [ ] Bans: four rows, two of them with no reason and no creation time ("–"), one permanent.
-- [ ] Allow list: one entry added from the panel (with Remove) and two from the dashboard (one a range,
+- [ ] Whitelist: one entry added from the panel (with Remove) and two from the dashboard (one a range,
       "In the dashboard", no Remove).
-- [ ] Findings (filter All/Malware/File integrity, first and last seen), Events (24 h / 7 d / 30 d, "Reported
-      by"), Coexistence (five tools, coexist mode, firewall tools named), Domains (four sites, "Scheduled scan").
+- [ ] Findings (filter All/Malware/File integrity, first and last seen), Events (24 h / 7 d / 30 d, state, severity,
+      details, "Reported by"), Coexistence (five tools, coexist mode, firewall tools named), Domains (four sites, "Scheduled scan").
+- [ ] SSH logins and Database clients: Add to whitelist proposes a note; the address then shows as whitelisted.
 - [ ] Browser back/forward moves between tabs; reloading keeps the tab (URL `#bans`, …).
 
 ### Actions (every one asks for confirmation first)
@@ -112,8 +114,8 @@ roots). Switches, as root:
       Events shows "Address unbanned from the panel".
 - [ ] Unban `198.51.100.23` (AutoMode) and `192.0.2.50` (network): dialog and toast also say that the
       organization keeps the ban on its other servers.
-- [ ] Unban `198.51.100.9` (dashboard, permanent) with "Also add it to the allow list" and a note: the date is
-      30 days from now, the dialog says the ban stays in the dashboard; the address is in Allow list with the
+- [ ] Unban `198.51.100.9` (dashboard, permanent) with "Also add it to the whitelist" and a note: the date is
+      30 days from now, the dialog says the ban stays in the dashboard; the address is in Whitelist with the
       note, added by `admin`.
 - [ ] Add one of the addresses in `/etc/infrafence-mock/own` → warning that it is this server's own address.
 - [ ] Add `10.0.0.0/8` → the confirm button stays disabled; `0.0.0.0` and `127.0.0.1` → inline errors;
@@ -133,6 +135,8 @@ roots). Switches, as root:
 - [ ] `disconnected`: yellow banner, Overview "Protected locally, not connected".
 - [ ] `monitor`: yellow "Monitor mode" banner (once, also on Bans), Overview "Monitor mode".
 - [ ] `suspended`: red banner about the plan's server limit, Overview "Not protected".
+- [ ] `starter`, `unpaid`, `unknown`: one banner that says why, no data on any screen, and
+      `api.php?action=bans` answers 403 (the Home block shows no ban count either).
 - [ ] `delay` 30: screens show "did not answer in time" after 25 s; Plesk stays responsive.
 - [ ] Untrusted binary: `chmod 777 /usr/local/share/infrafence-mock/mock-agent` → "not owned by root or can be
       modified by other users"; restore with `chmod 755`.

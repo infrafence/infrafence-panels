@@ -56,6 +56,13 @@ class Modules_Infrafence_HomeBlock extends \Plesk\SDK\Hook\Home\Block
         if (!empty($status['suspended'])) {
             return $this->line('danger', pm_Locale::lmsg('homeSuspended'));
         }
+        if (($status['protection'] ?? null) === 'disabled') {
+            return $this->line('danger', pm_Locale::lmsg('homeDisabled'));
+        }
+        $entitlement = Modules_Infrafence_Agent::entitlement($status);
+        if ($entitlement === 'plan_required') {
+            return $this->line('warning', pm_Locale::lmsg('homePlanRequired'));
+        }
         if (empty($status['connected'])) {
             return $this->line('warning', pm_Locale::lmsg('homeNotConnected'));
         }
@@ -63,6 +70,9 @@ class Modules_Infrafence_HomeBlock extends \Plesk\SDK\Hook\Home\Block
         $html = !empty($status['monitor_mode'])
             ? $this->line('warning', pm_Locale::lmsg('homeMonitorMode'))
             : $this->line('success', pm_Locale::lmsg('homeProtected'));
+        if ($entitlement !== 'ok') {
+            return $html;
+        }
         $bans = Modules_Infrafence_Agent::call('bans', ['--limit', '1']);
         if ($bans['ok'] && is_int($bans['total'] ?? null)) {
             $html .= '<div class="pul-text pul-text--muted">'

@@ -1,3 +1,4 @@
 /node_modules
-/src/htdocs/dist
+/build
 /dist
+/src/htdocs/dist

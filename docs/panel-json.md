@@ -5,7 +5,7 @@ This file and the agent's code are checked against each other: the examples are 
 `TestPanelJSONReference` (`cmd/infrafence-agent/panel_json_test.go`) starts the real panel socket over a
 known agent state (a cPanel server with bans of every source, an allow list, events, findings and two
 accounts), runs the CLI as its own process for every command and fills in the examples below. The same
-outputs are in [`testdata/panel/`](https://github.com/infrafence/infrafence-agent/tree/main/testdata/panel), byte for byte as printed (one line, then a newline);
+outputs are in [`testdata/panel/`](../testdata/panel), byte for byte as printed (one line, then a newline);
 here they are only indented. The test fails if the CLI no longer prints them, if a field is missing from
 the tables below, or if a field marked "always" is missing from an output. After a change to the output:
 `go test ./cmd/infrafence-agent -run TestPanelJSONReference -update-panel-json`.
@@ -183,8 +183,8 @@ An organization on a plan without the plugins (Starter): `entitled` is `false` a
 | `refused_since` | string \| null | timestamp | yes | When the dashboard started refusing the agent (no accepted request since); `null` when it is not refusing. |
 | `disabled_at` | string \| null | timestamp | yes | When protection was switched off; `null` while it is on. |
 | `control_panel` | string \| null | `cpanel`, `plesk`, `directadmin`, `cyberpanel`, `hestiacp`, `vestacp`, `ispconfig`, `cloudpanel`, `cwp`, `aapanel`, `keyhelp`, `froxlor`, `enhance`, `virtualmin`, `webmin`, `coolify`, `dokploy`, `easypanel`, `caprover`, `runcloud`, `gridpane`, `forge`, `ploi`, `bitnami` | yes | Hosting panel detected on the server. |
-| `plugin_installed` | string \| null | e.g. `1.0.2` | yes | Version of the InfraFence plugin installed in the panel, read by the agent (WHM: `/usr/local/share/infrafence-whm/VERSION`, else the `infrafence-whm` rpm or deb package). Agent 1.0.35+. `null` when no plugin is found, and on Plesk for now. The plugin is updated from the dashboard (Panel plugins), not with the agent: `version` is the agent's, this is the plugin's. |
-| `plugin_latest` | string \| null | e.g. `1.0.3` | yes | Latest release of this panel's plugin, as the dashboard sent it in the last sync (`panel_plugin_latest`). Agent 1.0.35+. `null` when the dashboard doesn't send it, on Plesk for now, and without a running agent. When it is newer than the plugin's own version (compare as versions, not as text), the plugin can say that an update is available from Dashboard › Panel plugins. Older agents leave both fields out: show nothing. |
+| `plugin_installed` | string \| null | e.g. `1.0.2` | yes | Version of the InfraFence plugin installed in the panel, read by the agent (WHM: `/usr/local/share/infrafence-whm/VERSION`, else the `infrafence-whm` rpm or deb package; DirectAdmin, agent 1.0.50+: `/usr/local/directadmin/plugins/infrafence/VERSION`, there is no package; Plesk, agent 1.0.58+: `/usr/local/psa/admin/plib/modules/infrafence/VERSION`). Agent 1.0.35+. `null` when no plugin is found. The plugin is updated from the dashboard (Panel plugins), not with the agent: `version` is the agent's, this is the plugin's. |
+| `plugin_latest` | string \| null | e.g. `1.0.3` | yes | Latest release of this panel's plugin, as the dashboard sent it in the last sync (`panel_plugin_latest`). Agent 1.0.35+. `null` when the dashboard doesn't send it, and without a running agent. DirectAdmin from agent 1.0.50 (the dashboard's `{"directadmin": ...}`), Plesk from 1.0.58 (`{"plesk": ...}`); older agents ignore them. When it is newer than the plugin's own version (compare as versions, not as text), the plugin can say that an update is available from Dashboard › Panel plugins. Older agents leave both fields out: show nothing. |
 
 ### `bans`
 
@@ -691,7 +691,7 @@ the dashboard's event) or the firewall no longer closes it.
       "version": "14.20"
     },
     {
-      "action": "Both read the same logs and block on their own; lfd blocks stay in CSF, InfraFence bans stay in its own set.",
+      "action": "Both read the same logs and block on their own; lfd blocks stay in CSF, InfraFence bans stay in its own set. lfd's CT_LIMIT counts connections; InfraFence's HTTP flood rule counts requests in the access logs, so a keep-alive flood is caught too.",
       "action_id": "coexist_lfd",
       "active": true,
       "id": "lfd",
@@ -702,7 +702,7 @@ the dashboard's event) or the firewall no longer closes it.
       "version": null
     },
     {
-      "action": "InfraFence leaves Imunify360's firewall, ipsets and WAF alone and keeps to its own chain; both block independently.",
+      "action": "InfraFence leaves Imunify360's firewall, ipsets and WAF alone and keeps to its own chain; both block independently. Both can ban an HTTP flood: InfraFence counts the requests of one address across all access logs (domlogs included) and never bans CDN edges or verified crawlers. Imunify360 recreates its rules every minute and puts its own jumps first; InfraFence moves its jump back ahead within seconds (expected, summarized once an hour), and also drops its bans in the raw table, before Imunify360's chains, so they hold meanwhile.",
       "action_id": "coexist_imunify",
       "active": true,
       "id": "imunify",
@@ -748,10 +748,10 @@ the dashboard's event) or the firewall no longer closes it.
 | `agent_running` | boolean | | yes | |
 | `mode` | string | `coexist`, `primary` | yes | `coexist`: another active tool writes firewall rules; InfraFence keeps to its own chains and never edits theirs. `primary`: InfraFence is the only one. |
 | `tools` | array | | yes | Empty array when no other tool is found. |
-| `tools[].id` | string | `csf`, `lfd`, `imunify`, `imunifyav`, `cphulk`, `fail2ban`, `crowdsec`, `plesk_firewall`, `bitninja`, `monarx`, `firewalld`, `ufw`, `modsecurity` | yes | |
+| `tools[].id` | string | `csf`, `lfd`, `imunify`, `imunifyav`, `cphulk`, `bfm` (DirectAdmin's Brute Force Monitor, agent 1.0.50+), `fail2ban`, `crowdsec`, `plesk_firewall`, `bitninja`, `monarx`, `firewalld`, `ufw`, `modsecurity` | yes | |
 | `tools[].name` | string | | yes | Display name (product names, not translated). |
 | `tools[].kind` | string | `firewall`, `brute_force`, `waf`, `malware` | yes | |
-| `tools[].active` | boolean | | yes | Running (or, for CSF, not in testing mode). |
+| `tools[].active` | boolean | | yes | Running (or, for CSF, not in testing mode; for `bfm`, `bruteforce=1` in DirectAdmin's `directadmin.conf`, or the key absent on DirectAdmin 1.61 and later). |
 | `tools[].manages_firewall` | boolean | | yes | The tool writes its own iptables/nftables rules. |
 | `tools[].version` | string \| null | | yes | Known for CSF only. |
 | `tools[].rulesets` | array of string | `OWASP CRS`, `Comodo WAF`, `Imunify360 WAF`, `Atomicorp`, or the vendor's own id | yes | ModSecurity vendors and rule sets in use; empty array for other tools. |
@@ -832,7 +832,7 @@ account's uid. Otherwise the reply is `not_scannable` (`sites[].scannable` says 
 is opened once and checked again just before the scan starts.
 
 The scan reads only the files under it, never through a symlink (symlinked files and directories are
-skipped; YARA runs with `-N`). It does not run the server-wide checks, and it doesn't change the server's
+skipped; YARA 4.1 and later run with `-N`, YARA is given the agent's own list of files). It does not run the server-wide checks, and it doesn't change the server's
 security score.
 
 <!-- example:scan -->
@@ -1070,6 +1070,8 @@ protected: a user name that logged in from more than 10 networks (/24, IPv6 /48)
 a deploy account used by CI runners, or one listed in the dashboard (**Settings › Network › SSH service
 users**). An address stays protected when another user logged in from it too, or when its users are unknown.
 A login older than what the logs keep is not in the list, so the allow list stays the guarantee.
+Addresses protected for a while by a customer's login to the panel, the mail or FTP server are not in the
+list: that protection is weaker and ends with an attack (README, "Safe on production servers").
 
 <!-- example:ssh_logins -->
 ```json
@@ -1196,7 +1198,8 @@ database, cache and admin ports the agent may close, by port, the observed clien
 recently seen first (at most 500). A **regular client** is a public address seen connected on 3 or more of
 the last 7 days (sampled once a minute from the socket and conntrack tables); a **declared client** is one
 the hosting panel lists (on cPanel/WHM the Additional MySQL Access Hosts, clients of 3306 from the first
-minute). While one of a port's clients is not on the allow list the agent refuses to close that port
+minute) or, from agent 1.0.43 on any server, the database itself authorizes: the hosts of the MySQL/MariaDB
+accounts (3306) and the host lines of PostgreSQL's `pg_hba.conf` (5432), addresses and ranges only. While one of a port's clients is not on the allow list the agent refuses to close that port
 (`regular_clients`), whoever asks. Answered on the server from what the agent keeps: nothing is asked of the
 dashboard.
 
@@ -1251,8 +1254,8 @@ dashboard.
 | `clients` | array | | yes | Empty array when there are none. |
 | `clients[].port` | integer | e.g. `3306`, `5432`, `6379` | yes | |
 | `clients[].ip` | string | address, or CIDR range for a declared client | yes | |
-| `clients[].source` | string | `observed`, `cpanel_access_hosts` | yes | `observed`: a regular client; otherwise the panel list that declares it. |
-| `clients[].host` | string \| null | e.g. `198.51.100.%`, a host name | yes | The panel's own entry for a declared client; `null` for an observed one. |
+| `clients[].source` | string | `observed`, `cpanel_access_hosts`, `mysql_grants`, `pg_hba` | yes | `observed`: a regular client; otherwise where it is declared: the WHM access hosts, the hosts of MySQL's accounts or `pg_hba.conf` (the last two from agent 1.0.43). On DirectAdmin the hosts of MySQL's accounts are its access hosts, `mysql_grants` too (agent 1.0.50+, read with DirectAdmin's own `da_admin` option file when `/root/.my.cnf` is missing). Show an unknown value as it is. |
+| `clients[].host` | string \| null | e.g. `198.51.100.%`, a host name | yes | The entry as written where it is declared (WHM, the MySQL account's host, the `pg_hba.conf` address); `null` for an observed one. |
 | `clients[].days` | integer \| null | 3–7 | yes | Days seen in the last 7; `null` for a declared client. |
 | `clients[].first_seen` | string \| null | timestamp | yes | First seen in the last 7 days; `null` for a declared client. |
 | `clients[].last_seen` | string \| null | timestamp | yes | Last seen; `null` for a declared client. |

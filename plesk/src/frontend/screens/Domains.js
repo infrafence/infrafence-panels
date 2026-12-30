@@ -17,6 +17,7 @@ import {
 } from '@plesk/ui-library';
 import { post } from '../api';
 import { code, errorText, sentences, t } from '../i18n';
+import { visible } from '../lib/agent';
 import { ConfirmDialog, ErrorAlert, ListLoading, Mono, RefreshButton, toast, useAgent } from '../common';
 
 const Domains = ({ status }) => {
@@ -54,7 +55,7 @@ const Domains = ({ status }) => {
             type: 'title',
             render: row => (
                 <div>
-                    <div>{row.domain}</div>
+                    <div>{visible(row.domain)}</div>
                     <Text intent="muted" fontSize="sm">
                         {row.document_root ? <Mono>{row.document_root}</Mono> : t('domains.noDocumentRoot')}
                     </Text>

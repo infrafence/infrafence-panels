@@ -6,17 +6,22 @@ import {
     useState,
     Alert,
     Fragment,
+    Link,
+    Paragraph,
     Skeleton,
     SkeletonText,
     Tab,
     Tabs,
 } from '@plesk/ui-library';
-import { t } from './i18n';
+import { code, t } from './i18n';
+import { entitlement, pluginUpdate } from './lib/agent';
 import { ErrorAlert, ToastHost, useAgent } from './common';
 import Overview from './screens/Overview';
 import Bans from './screens/Bans';
 import AllowList from './screens/AllowList';
 import Findings from './screens/Findings';
+import Logins from './screens/Logins';
+import Clients from './screens/Clients';
 import Events from './screens/Events';
 import Coexistence from './screens/Coexistence';
 import Domains from './screens/Domains';
@@ -27,6 +32,8 @@ const SCREENS = [
     { id: 'bans', component: Bans },
     { id: 'allowlist', component: AllowList },
     { id: 'findings', component: Findings },
+    { id: 'logins', component: Logins },
+    { id: 'clients', component: Clients },
     { id: 'events', component: Events },
     { id: 'coexistence', component: Coexistence },
     { id: 'domains', component: Domains },
@@ -36,6 +43,33 @@ const screenFromHash = fallback => {
     const id = window.location.hash.replace(/^#/, '');
     return SCREENS.some(s => s.id === id) ? id : fallback;
 };
+
+// Settings > Billing and Panel plugins in the InfraFence dashboard. Plain links: the user signs in there.
+const BILLING_URL = 'https://infrafence.com/billing';
+const PLUGINS_URL = 'https://infrafence.com/panels';
+
+const GATE_INTENT = { plan_required: 'warning', unpaid: 'danger', unknown: 'info' };
+
+const ExternalLink = ({ href, children }) => (
+    <Link href={href} target="_blank" rel="noopener noreferrer">{children}</Link>
+);
+
+/**
+ * Why the plugin shows no data: it is part of the Basic, Pro and AutoMode plans and the free trial.
+ */
+const Gate = ({ gate, plan }) => (
+    <Alert intent={GATE_INTENT[gate]}>
+        <strong>{t(`gate.${gate}.title`)}</strong>
+        {' '}
+        {t(`gate.${gate}.text`, { plan: code('plan', plan) })}
+        {gate === 'unknown' ? null : (
+            <Fragment>
+                {' '}
+                <ExternalLink href={BILLING_URL}>{t(`gate.${gate}.link`)}</ExternalLink>
+            </Fragment>
+        )}
+    </Alert>
+);
 
 const AgentState = ({ status }) => {
     if (!status.agent_running) {
@@ -52,7 +86,7 @@ const AgentState = ({ status }) => {
     );
 };
 
-const App = ({ screen: initialScreen, addServerUrl }) => {
+const App = ({ screen: initialScreen, addServerUrl, version }) => {
     const [screen, setScreen] = useState(() => screenFromHash(initialScreen));
     const status = useAgent('status');
 
@@ -93,6 +127,10 @@ const App = ({ screen: initialScreen, addServerUrl }) => {
 
     const active = SCREENS.findIndex(s => s.id === screen);
     const Screen = SCREENS[active].component;
+    // A stopped agent is reported on its own; what still answers then is up to the agent.
+    const state = entitlement(status.data);
+    const gate = status.data.agent_running && state !== 'ok' ? state : null;
+    const update = gate ? null : pluginUpdate(status.data, version);
 
     return (
         <div className="infrafence__app">
@@ -108,8 +146,17 @@ const App = ({ screen: initialScreen, addServerUrl }) => {
                 ))}
             </Tabs>
             <div className="infrafence__screen">
-                <AgentState status={status.data} />
-                <Screen status={status.data} reloadStatus={status.reload} go={go} />
+                {gate ? <Gate gate={gate} plan={status.data.plan} /> : <AgentState status={status.data} />}
+                {update ? (
+                    <Alert intent="info">
+                        {t('update.text', { version: update })}
+                        {' '}
+                        <ExternalLink href={PLUGINS_URL}>{t('update.link')}</ExternalLink>
+                    </Alert>
+                ) : null}
+                {gate && screen !== 'overview'
+                    ? <Paragraph className="infrafence__muted">{t('gate.empty')}</Paragraph>
+                    : <Screen status={status.data} reloadStatus={status.reload} go={go} gate={gate} version={version} />}
             </div>
             <ToastHost />
         </div>

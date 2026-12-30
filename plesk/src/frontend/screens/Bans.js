@@ -20,6 +20,7 @@ import {
 import { post } from '../api';
 import { code, errorText, sentences, t } from '../i18n';
 import { dateTime } from '../format';
+import { visible } from '../lib/agent';
 import { ConfirmDialog, ErrorAlert, ListLoading, Mono, RefreshButton, Time, toast, useAgent } from '../common';
 
 const SOURCE_INTENT = { local: 'info', network: 'warning', automode: 'success', manual: 'inactive' };
@@ -116,7 +117,7 @@ const Bans = ({ status }) => {
             type: 'title',
             render: row => <Mono>{row.ip}</Mono>,
         },
-        { key: 'reason', title: t('bans.col.reason'), render: row => row.reason || <span className="infrafence__muted">–</span> },
+        { key: 'reason', title: t('bans.col.reason'), render: row => visible(row.reason) || <span className="infrafence__muted">–</span> },
         {
             key: 'source',
             title: t('bans.col.source'),

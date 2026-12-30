@@ -9,7 +9,7 @@ class IndexController extends pm_Controller_Action
 {
     protected $_accessLevel = 'admin';
 
-    const SCREENS = ['overview', 'bans', 'allowlist', 'findings', 'events', 'coexistence', 'domains'];
+    const SCREENS = ['overview', 'bans', 'allowlist', 'findings', 'logins', 'clients', 'events', 'coexistence', 'domains'];
 
     public function init()
     {
@@ -31,6 +31,8 @@ class IndexController extends pm_Controller_Action
             'screen' => in_array($screen, self::SCREENS, true) ? $screen : 'overview',
             'locale' => pm_Locale::getCode(),
             'messages' => Modules_Infrafence_Messages::forUi(),
+            'mapUrl' => $baseUrl . 'map/',
+            'version' => (string)(pm_Context::getModuleInfo()->version ?? ''),
             'addServerUrl' => Modules_Infrafence_Config::addServerUrl(),
             'actor' => Modules_Infrafence_Agent::actor(),
         ];

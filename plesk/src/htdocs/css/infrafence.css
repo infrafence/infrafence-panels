@@ -82,3 +82,145 @@
 .infrafence__not-installed {
     max-width: 760px;
 }
+
+.infrafence__small {
+    font-size: 0.92em;
+}
+
+.infrafence__big {
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.infrafence__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 40px;
+}
+
+.infrafence__top-state {
+    flex: 1 1 320px;
+}
+
+.infrafence__events,
+.infrafence__ranking {
+    margin: 0 0 12px;
+    padding: 0;
+    list-style: none;
+}
+
+.infrafence__events li,
+.infrafence__ranking li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+}
+
+.infrafence__event-name {
+    flex: 1;
+    overflow-wrap: anywhere;
+}
+
+.infrafence__ranking li > :last-child,
+.infrafence__events li > :last-child {
+    white-space: nowrap;
+}
+
+.infrafence__spark {
+    display: block;
+    width: 100%;
+    height: 44px;
+    margin-bottom: 12px;
+}
+
+.infrafence__details summary {
+    cursor: pointer;
+    font-weight: 400;
+}
+
+.infrafence__details dl {
+    margin: 6px 0;
+    font-weight: 400;
+}
+
+.infrafence__details dl > div {
+    display: flex;
+    gap: 12px;
+    padding: 2px 0;
+}
+
+.infrafence__details dt {
+    flex: 0 0 150px;
+    color: var(--pul-color-text-subtle, inherit);
+    font-weight: 400;
+}
+
+.infrafence__details dd {
+    margin: 0;
+}
+
+.infrafence__cve {
+    margin-right: 10px;
+}
+
+.infrafence__map {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    --infrafence-land: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.infrafence__map-figure {
+    position: relative;
+    flex: 3 1 480px;
+    min-width: 0;
+}
+
+.infrafence__map-figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.infrafence__map-side {
+    flex: 1 1 220px;
+}
+
+.infrafence__map-side h4 {
+    margin: 16px 0 4px;
+}
+
+.infrafence__map-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+}
+
+.infrafence__land {
+    fill: var(--infrafence-land);
+    stroke: var(--pul-color-background, #fff);
+    stroke-width: 0.5;
+}
+
+.infrafence__attack {
+    fill: #d03b3b;
+    fill-opacity: 0.55;
+    stroke: #d03b3b;
+    stroke-width: 0.75;
+}
+
+.infrafence__extra {
+    padding-right: 8px;
+}
+
+/* An IPv4 address stays on one line. */
+.infrafence__nowrap {
+    white-space: nowrap;
+}

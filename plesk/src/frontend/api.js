@@ -1,10 +1,22 @@
 // Copyright 2026 InfraFence. Licensed under the Business Source License 1.1.
 
 let apiUrl = '';
+let mapUrl = '';
+let version = '';
 
 export const setApiUrl = url => {
     apiUrl = url;
 };
+
+export const setMapUrl = (url, extensionVersion) => {
+    mapUrl = url;
+    version = extensionVersion;
+};
+
+/** A static file of the attack map (world.json, countries.json); null when it cannot be loaded. */
+export const mapFile = name => fetch(`${mapUrl}${name}?v=${encodeURIComponent(version)}`, { credentials: 'same-origin' })
+    .then(response => (response.ok ? response.json() : null))
+    .catch(() => null);
 
 const token = () => {
     const meta = document.getElementById('forgery_protection_token') || document.querySelector('meta[name="forgery_protection_token"]');

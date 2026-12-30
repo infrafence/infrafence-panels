@@ -6,20 +6,21 @@ Plugins that bring [InfraFence](https://infrafence.com) server protection into t
 |---|---|---|---|
 | [`whm/`](whm/) | cPanel & WHM (WHM » Plugins) | available | [WHM plugin](https://infrafence.com/docs/whm-plugin) |
 | [`directadmin/`](directadmin/) | DirectAdmin plugin (admin level, Extra Features) | available | [DirectAdmin plugin](https://infrafence.com/docs/directadmin-plugin) |
-| [`plesk/`](plesk/) | Plesk Obsidian extension | in development | [Plesk extension](https://infrafence.com/docs/plesk-extension) |
+| [`plesk/`](plesk/) | Plesk Obsidian extension (administrator) | available | [Plesk extension](https://infrafence.com/docs/plesk-extension) |
 
-**Available (WHM and DirectAdmin):** included in the Basic, Pro and AutoMode plans and in the free trial (not
-Starter). Install them from your InfraFence dashboard (Panels › cPanel & WHM, Panels › DirectAdmin). On Starter,
+**Plans:** included in the Basic, Pro and AutoMode plans and in the free trial (not
+Starter). Install them from your InfraFence dashboard (Panel plugins). On Starter,
 or when the subscription is no longer active, a plugin shows no data and its actions are off until the
 organization is on a paid plan again. Developers can build the packages from source (see
-[whm/README.md](whm/README.md) and [directadmin/README.md](directadmin/README.md)).
+[whm/README.md](whm/README.md), [directadmin/README.md](directadmin/README.md) and
+[plesk/README.md](plesk/README.md)).
 
 **DirectAdmin:** the DirectAdmin plugin has the same screens as the WHM plugin, in the same six languages,
 inside DirectAdmin's Evolution skin. It needs agent 1.0.50 or later. See
 [directadmin/README.md](directadmin/README.md).
 
-**In development (Plesk):** the Plesk extension is not ready for production servers yet. It will be included
-in the same plans.
+**Plesk:** the Plesk extension has the same screens, inside Plesk Obsidian 18.0.60 or later on Linux, for the
+administrator only. It needs agent 1.0.58 or later. See [plesk/README.md](plesk/README.md).
 
 **WHM Overview:** the WHM plugin opens on an Overview with the protection status, the security score and
 grade, the last 24 hours' critical events still open (problems resolved in the dashboard or by the agent,
