@@ -1,22 +1,31 @@
 # InfraFence for Plesk
 
-A Plesk Obsidian extension (18.0.60 or later, Linux) that shows the InfraFence agent running on the
-server, inside Plesk, for the administrator. It is in development and not ready for production servers yet; install guide on the site:
-[Plesk extension](https://infrafence.com/docs/plesk-extension). Like the [WHM plugin](../whm/README.md), it will be
-included in the Basic, Pro and AutoMode plans (not Starter).
+**Status: available.** Install it from your InfraFence dashboard (Panel plugins › Plesk); it needs agent
+1.0.58 or later (older ones neither list the domains nor read the sites' HTTPS logs). How it is tested: [TESTING.md](TESTING.md).
+
+A Plesk Obsidian extension (18.0.60 or later, Linux) that shows what the InfraFence agent on the server is
+doing, inside Plesk, and lets the administrator act on it. It has the same screens as the
+[WHM plugin](../whm/README.md), and the same plans: **Basic, Pro and AutoMode** and the free trial (not Starter).
+Guide: [Plesk extension](https://infrafence.com/docs/plesk-extension).
 
 | Screen | What it shows | Actions |
 |---|---|---|
-| Overview | Protection status, agent version and heartbeat, connection, plan, AutoMode (read only), counts | Open in InfraFence |
+| Overview | Protection status, security score and grade, whether anything needs attention; attacks, critical events, bans and findings; the last 24 hours' critical events still open and the latest resolved; what takes points off the score; a world map of where the attacks came from (24 hours or 7 days); technical details | Open in InfraFence |
 | Bans | Active bans: address, reason, who banned it, when, expiry | Unban, Unban and allow |
-| Allow list | Entries added here and the organization's entries from the dashboard, note, who added them | Add address, Remove (entries added here) |
-| Findings | Malware and file integrity findings since the agent started | Manage in InfraFence (link) |
-| Events | Recent security events, last 24 hours / 7 / 30 days | |
-| Coexistence | The other security tools the agent found (CSF/lfd, Imunify360/ImunifyAV, cPHulk, fail2ban, CrowdSec, Plesk Firewall, BitNinja, Monarx, firewalld, ufw, ModSecurity and its rule sets) and what InfraFence does about each | |
+| Whitelist | Addresses that are never banned, from this server and from the dashboard | Add address, Remove (entries added here) |
+| Findings | Malware and file integrity findings, and whether each is resolved | Manage in InfraFence (link) |
+| SSH logins | The known SSH logins of the last 30 days, and whether InfraFence never bans the address | Add to whitelist |
+| Database clients | The regular clients of the database, cache and admin ports | Add to whitelist |
+| Events | Recent security events with their state and details, filtered by period, state and severity | |
+| Coexistence | The other security tools the agent found (Imunify360/ImunifyAV, fail2ban, CrowdSec, Plesk Firewall, BitNinja, Monarx, firewalld, ufw, ModSecurity and its rule sets…) and what InfraFence does about each | |
 | Domains | Sites as the agent reads them from Plesk, and whether the scheduled scan covers them | Scan now (sites the agent can scan) |
 
-The Overview does not show the security score and the attack map yet: the extension does not use the agent's
-`panel score` and `panel map` commands (agent 1.0.33 or later), which the [WHM plugin](../whm/README.md) uses.
+**Plans.** On Starter, or when the subscription is not active, the extension shows no data and its actions are
+off, until the organization is on a paid plan again. The agent refuses the commands itself; `Api.php` checks the
+plan too, for older agents.
+
+**Updates.** The extension is updated from the dashboard with a fresh install command, not with the agent. It
+says when a newer release is available (agent 1.0.58 or later reports the installed version to the dashboard).
 
 When the agent is missing, the extension shows one screen that sends the administrator to the dashboard
 (Servers > Add server, https://infrafence.com/add-server) to get the install command.
@@ -41,7 +50,7 @@ browser ──(Plesk session, CSRF token)──▶ htdocs/api.php: Plesk SDK mid
 ```
 
 - **Administrator only.** The agent's data is server-wide (all accounts' sites, bans, events and findings),
-  so v1 never shows it to resellers or customers. The page controller has `$_accessLevel = 'admin'`; the
+  so the extension never shows it to resellers or customers. The page controller has `$_accessLevel = 'admin'`; the
   JSON API (`htdocs/api.php`) runs Plesk's SDK middleware `UserRole` with the administrator role only, then
   checks the session again; the Home block and the buttons exist only for the administrator.
 - **Changes are POST only**, confirmed by the user in a dialog, and must carry the session's forgery
@@ -49,7 +58,7 @@ browser ──(Plesk session, CSRF token)──▶ htdocs/api.php: Plesk SDK mid
   and answers 403 when it is missing or wrong, before the extension's code runs. Requests without a Plesk
   session get 400. Every JSON reply has `X-Content-Type-Options: nosniff` and `Cache-Control: no-store`.
 - **Preflight before every change.** The agent must report `agent_running`, and the target must exist in
-  the agent's current state: the address must be banned to unban it, an entry must be in the allow list and
+  the agent's current state: the address must be banned to unban it, an entry must be in the whitelist and
   added from the panel to remove it, the document root must be a site the agent marks `scannable`.
 - **Input is validated three times**: in the browser, in PHP (one IPv4 or IPv6 address, no ranges, no
   unspecified, broadcast or multicast address; notes up to 200 bytes), and in the root wrapper. The agent
@@ -83,7 +92,9 @@ browser ──(Plesk session, CSRF token)──▶ htdocs/api.php: Plesk SDK mid
 
 The UI is React on the Plesk UI library that Plesk itself loads (the `plesk-ui-library` AMD module), so it
 follows the panel version and its themes (the default Contrast theme and the dark theme) without any
-styling of its own beyond spacing. The bundle is about 45 KB.
+styling of its own beyond spacing. The map is drawn from outlines in `src/htdocs/map/`
+(Natural Earth, public domain); nothing is loaded from other sites. Names and log text that carry invisible or
+direction-changing characters are shown with their code (`\u{202E}`), so a file name cannot pass for another.
 
 ## Agent replies
 
@@ -112,45 +123,54 @@ agent repository, unchanged). The extension follows them field by field:
 
 ```
 plesk/
-  build.sh                 builds dist/infrafence-plesk-<version>-<release>.zip in Docker
-  extension.config.js      build settings for plesk-ext-sdk (entry point, no generated index.php)
-  package.json, yarn.lock  build dependencies (the zip contains no node modules)
+  VERSION                  the extension's version; also in the zip, where the agent reads it
+  build.sh                 tests, then dist/infrafence-plesk-<version>.zip and dist/SHA256SUMS (Docker, Python 3)
+  test.sh                  the tests that need no Plesk
+  package.json             the build's only dependency, esbuild (the zip contains no node modules)
   src/                     the extension: everything here except frontend/ goes into the zip
     meta.xml
-    _meta/icons/           32x32, 64x64, 128x128
-    _meta/screenshots/
-    htdocs/                index.php, css/, images/, dist/main.js (built)
+    _meta/                 icons and catalog screenshots
+    htdocs/                index.php, css/, images/, map/, dist/main.js (built)
     htdocs/api.php         JSON API entry point: Plesk SDK middleware (session, admin role, CSRF)
     plib/controllers/      IndexController (the page)
     plib/hooks/            Navigation, CustomButtons, Home (status block), ActionLog
     plib/library/          Api (the JSON actions), Agent (calls the wrapper), Validate, Config, Messages, HomeBlock
     plib/resources/locales/
-    plib/views/
     sbin/infrafence-panel  root wrapper
-    frontend/              React sources (not shipped)
+    frontend/              React sources (not shipped); lib/ holds the rules without UI
+  tests/                   PHP tests with stand-ins for Plesk's classes, Node tests of frontend/lib
   dev/
     mock-agent             stand-in for infrafence-agent built on the reference outputs
     fixtures/              the agent's reference outputs (copied from the agent repository, unchanged)
-    check-mock.py          the mock answers like the reference: keys, exit status, bytes (run by build.sh)
+    check-mock.py          the mock answers like the reference: keys, exit status, bytes
     install-mock.sh        puts the mock on a test container or VM
     test-wrapper.sh        checks that the wrapper refuses everything outside the contract
-    check-locales.php      every locale has every key (run by build.sh)
-    icon.svg               source of the icons
+    check-locales.php      every locale has every key
+    build-ui.mjs, zip.py   used by build.sh
 ```
 
 ## Build
 
 ```sh
-./build.sh
+./test.sh     # PHP syntax, languages, unit tests, the mock against the reference
+./build.sh    # the same, then dist/infrafence-plesk-<version>.zip and dist/SHA256SUMS
 ```
 
-Needs only Docker: PHP lint and the locale check run in `php:8.3-cli`; the mock check and the UI build
-(`plesk-ext-sdk`) run in `node:20-bookworm`. Both images are pinned by digest in `build.sh`. Output: `dist/infrafence-plesk-1.0.0-1.zip`.
+Needs Docker (images pinned by digest in `dev/images.sh`) and Python 3.
+
+### Releasing
+
+A release is a tag `plesk-vX.Y.Z` that matches `VERSION`. Its files are `infrafence-plesk-X.Y.Z.zip` and
+`SHA256SUMS`, built by `./build.sh`. They are published in the private repository the dashboard serves the
+plugins from.
 
 ## Install
 
+Customers install it from the dashboard: Panel plugins › Plesk gives the command to run as root on the server.
+From source:
+
 ```sh
-plesk bin extension -i infrafence-plesk-1.0.0-1.zip     # install or upgrade
+plesk bin extension -i infrafence-plesk-<version>.zip   # install or upgrade
 plesk bin extension -u infrafence                       # remove
 ```
 

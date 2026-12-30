@@ -15,7 +15,8 @@ import {
     ToolbarGroup,
 } from '@plesk/ui-library';
 import { code, t } from '../i18n';
-import { ErrorAlert, ListLoading, Mono, RefreshButton, Time, useAgent } from '../common';
+import { isResolved } from '../lib/agent';
+import { ErrorAlert, ListLoading, Mono, RefreshButton, Resolved, Time, useAgent } from '../common';
 
 // Malware: critical, high, medium, low. File integrity and events: critical, warning, info.
 export const SEVERITY_INTENT = { critical: 'danger', high: 'danger', medium: 'warning', warning: 'warning', low: 'info', info: 'inactive' };
@@ -52,7 +53,9 @@ const Findings = ({ status }) => {
         {
             key: 'status',
             title: t('findings.col.status'),
-            render: row => <Label intent={STATUS_INTENT[row.status] || 'inactive'} view="light">{code('findingStatus', row.status)}</Label>,
+            render: row => (isResolved(row) && row.status !== 'quarantined'
+                ? <Resolved item={row} />
+                : <Label intent={STATUS_INTENT[row.status] || 'inactive'} view="light">{code('findingStatus', row.status)}</Label>),
         },
         { key: 'detected', title: t('findings.col.detected'), render: row => <Time value={row.detected} /> },
         { key: 'last_seen', title: t('findings.col.lastSeen'), render: row => <Time value={row.last_seen} /> },

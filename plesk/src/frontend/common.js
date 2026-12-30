@@ -9,13 +9,15 @@ import {
     Alert,
     Button,
     Dialog,
+    Label,
     Paragraph,
     SkeletonText,
     Toaster,
 } from '@plesk/ui-library';
-import { get } from './api';
-import { errorText, t } from './i18n';
+import { get, post } from './api';
+import { code, errorText, sentences, t } from './i18n';
 import { dateTime, relative } from './format';
+import { visible } from './lib/agent';
 
 let toaster = null;
 
@@ -31,11 +33,11 @@ export const toast = (intent, message) => {
 };
 
 /**
- * Loads one read endpoint and keeps the last good reply while reloading.
+ * Loads one read endpoint and keeps the last good reply while reloading (not when other parameters fail). With `skip` it does not load yet.
  */
-export const useAgent = (action, params = {}) => {
+export const useAgent = (action, params = {}, { skip = false } = {}) => {
     const key = JSON.stringify(params);
-    const [state, setState] = useState({ loading: true, data: null, error: null });
+    const [state, setState] = useState({ loading: true, data: null, error: null, key });
     const seq = useRef(0);
 
     const reload = useCallback(() => {
@@ -46,15 +48,17 @@ export const useAgent = (action, params = {}) => {
                 return reply;
             }
             setState(s => (reply.ok
-                ? { loading: false, data: reply, error: null }
-                : { loading: false, data: s.data, error: reply.error }));
+                ? { loading: false, data: reply, error: null, key }
+                : { loading: false, data: s.key === key ? s.data : null, error: reply.error, key }));
             return reply;
         });
     }, [action, key]);
 
     useEffect(() => {
-        reload();
-    }, [reload]);
+        if (!skip) {
+            reload();
+        }
+    }, [reload, skip]);
 
     return { ...state, reload };
 };
@@ -66,7 +70,9 @@ export const Time = ({ value, empty = '' }) => {
     return <span title={dateTime(value)}>{relative(value)}</span>;
 };
 
-export const Mono = ({ children }) => <span className="infrafence__mono">{children}</span>;
+export const Mono = ({ children }) => (
+    <span className={/^[\d.]+$/.test(children) ? 'infrafence__mono infrafence__nowrap' : 'infrafence__mono'}>{visible(children)}</span>
+);
 
 /**
  * Error of one screen. When the agent is stopped, App already says so above the tabs.
@@ -145,3 +151,58 @@ export const ListLoading = () => (
         <SkeletonText lines={4} />
     </div>
 );
+
+export const Dash = () => <span className="infrafence__muted">–</span>;
+
+/**
+ * "Resolved", and how and when, for a problem the agent says is resolved.
+ */
+export const Resolved = ({ item }) => (
+    <span>
+        <Label intent="success" view="light">{t('state.resolved')}</Label>
+        <div className="infrafence__muted infrafence__small">
+            {item.resolved_how ? `${code('resolved_how', item.resolved_how)} · ` : ''}
+            <Time value={item.resolved_at} />
+        </div>
+    </span>
+);
+
+/**
+ * Adds a known address (an SSH login, a database client) to the whitelist, with a note saying where it
+ * comes from. `address` null: closed.
+ */
+export const WhitelistDialog = ({ address, note, onClose, onDone }) => {
+    const confirm = () => post('allow', { ip: address, note }).then(reply => {
+        if (!reply.ok) {
+            toast('danger', errorText(reply.error));
+            return;
+        }
+        const ip = reply.ip || address;
+        if (reply.own_address) {
+            toast('warning', t('allowlist.ownAddress', { ip }));
+        } else if (reply.already) {
+            toast('info', t('allowlist.already', { ip }));
+        } else {
+            toast(reply.banned ? 'warning' : 'success', sentences(
+                t('allowlist.added', { ip }),
+                reply.banned ? t('allowlist.alsoBanned') : '',
+                reply.reported === false ? t('result.notReported') : '',
+            ));
+        }
+        onClose();
+        onDone();
+    });
+
+    return (
+        <ConfirmDialog
+            isOpen={!!address}
+            title={t('allowlist.addTitle')}
+            confirmText={t('allowlist.addConfirm')}
+            onConfirm={confirm}
+            onClose={onClose}
+        >
+            <Paragraph><Mono>{address}</Mono></Paragraph>
+            <Paragraph>{t('allowlist.addText')}</Paragraph>
+        </ConfirmDialog>
+    );
+};

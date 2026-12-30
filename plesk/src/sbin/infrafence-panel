@@ -176,8 +176,9 @@ need_actor=0
 options=""
 
 case "$command" in
-    status|coexistence|sites|allowlist) ;;
-    bans|findings) options="--limit" ;;
+    status|coexistence|sites|allowlist|score|db-clients) ;;
+    bans|findings|ssh-logins) options="--limit" ;;
+    map) options="--hours" ;;
     events) options="--limit --since" ;;
     unban|disallow) need_target=1; need_actor=1 ;;
     allow) need_target=1; need_actor=1; options="--note" ;;
@@ -193,11 +194,12 @@ while [[ $# -gt 0 ]]; do
             actor=$2
             shift 2
             ;;
-        --limit|--since|--note)
+        --limit|--since|--note|--hours)
             [[ " $options " == *" $1 "* && $# -ge 2 ]] || fail bad_request "Unexpected option."
             case "$1" in
                 --limit) valid_limit "$2" || fail bad_request "Invalid limit." ;;
                 --since) valid_since "$2" || fail bad_request "Invalid time." ;;
+                --hours) [[ "$2" == 24 || "$2" == 168 ]] || fail bad_request "Invalid time window." ;;
                 --note) valid_note "$2" || fail bad_request "Invalid note." ;;
             esac
             args+=("$1" "$2")
@@ -246,7 +248,8 @@ esac
 
 argv=("$AGENT" panel "$command")
 [[ -n "$positional" ]] && argv+=("$positional")
-argv+=("${args[@]}" --json)
+# bash 4.2 (EL7) treats an empty array as unset under "set -u".
+argv+=(${args[@]+"${args[@]}"} --json)
 
 exec env -i PATH="$PATH" LC_ALL=C.UTF-8 LANG=C.UTF-8 \
     timeout --kill-after=5 "$timeout_seconds" "${argv[@]}"

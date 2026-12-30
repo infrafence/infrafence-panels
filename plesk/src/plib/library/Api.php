@@ -14,7 +14,11 @@ class Modules_Infrafence_Api
     /** The agent lists at most this many bans, findings or events per reply. */
     const MAX_LIMIT = 500;
 
-    const READ = ['status', 'bans', 'allowlist', 'findings', 'events', 'coexistence', 'sites'];
+    const READ = [
+        'status', 'bans', 'allowlist', 'findings', 'events', 'coexistence', 'sites', 'map', 'score', 'logins', 'clients',
+    ];
+    /** The commands older than the agent's own plan check (1.0.34): the plan is checked here too. */
+    const GATED = ['bans', 'allowlist', 'findings', 'events', 'coexistence', 'sites'];
     const WRITE = ['unban', 'allow', 'disallow', 'scan'];
 
     /**
@@ -29,6 +33,9 @@ class Modules_Infrafence_Api
             if (in_array($action, self::READ, true)) {
                 if ($method !== 'GET') {
                     throw Modules_Infrafence_ApiError::code(405, 'method_not_allowed');
+                }
+                if (in_array($action, self::GATED, true)) {
+                    $this->requirePlan();
                 }
                 return [200, $this->{$action}($query)];
             }
@@ -92,6 +99,26 @@ class Modules_Infrafence_Api
     private function sites(array $query): array
     {
         return Modules_Infrafence_Agent::call('sites');
+    }
+
+    private function map(array $query): array
+    {
+        return Modules_Infrafence_Agent::call('map', ['--hours', ($query['hours'] ?? null) === '168' ? '168' : '24']);
+    }
+
+    private function score(array $query): array
+    {
+        return Modules_Infrafence_Agent::call('score');
+    }
+
+    private function logins(array $query): array
+    {
+        return Modules_Infrafence_Agent::call('ssh-logins', ['--limit', (string)self::MAX_LIMIT]);
+    }
+
+    private function clients(array $query): array
+    {
+        return Modules_Infrafence_Agent::call('db-clients');
     }
 
     private function unban(array $body): array
@@ -198,7 +225,22 @@ class Modules_Infrafence_Api
     }
 
     /**
-     * Checks that the agent is running, and returns a fresh reply of $command to check the target
+     * No data without a plan that includes the plugin. A stopped agent is left to answer for itself.
+     */
+    private function requirePlan(): void
+    {
+        $status = Modules_Infrafence_Agent::call('status');
+        if (!$status['ok'] || empty($status['agent_running'])) {
+            return;
+        }
+        $entitlement = Modules_Infrafence_Agent::entitlement($status);
+        if ($entitlement !== 'ok') {
+            throw Modules_Infrafence_ApiError::code(403, $entitlement);
+        }
+    }
+
+    /**
+     * Checks that the agent is running and the plan includes the plugin, and returns a fresh reply of $command to check the target
      * against (or the status reply).
      */
     private function preflight(?string $command = null, array $args = []): array
@@ -209,6 +251,10 @@ class Modules_Infrafence_Api
         }
         if (empty($status['agent_running'])) {
             throw new Modules_Infrafence_ApiError(503, ['agent_running' => false] + Modules_Infrafence_Agent::error('agent_not_running'));
+        }
+        $entitlement = Modules_Infrafence_Agent::entitlement($status);
+        if ($entitlement !== 'ok') {
+            throw Modules_Infrafence_ApiError::code(403, $entitlement);
         }
         if ($command === null) {
             return $status;

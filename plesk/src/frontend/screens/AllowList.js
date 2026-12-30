@@ -16,6 +16,7 @@ import {
 } from '@plesk/ui-library';
 import { post } from '../api';
 import { code, errorText, sentences, t } from '../i18n';
+import { visible } from '../lib/agent';
 import { ConfirmDialog, ErrorAlert, ListLoading, Mono, RefreshButton, Time, toast, useAgent } from '../common';
 
 const IPV4 = /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/;
@@ -92,8 +93,8 @@ const AllowList = ({ status }) => {
             title: t('allowlist.col.source'),
             render: row => <Label intent={row.source === 'panel' ? 'info' : 'inactive'} view="light">{code('allowSource', row.source)}</Label>,
         },
-        { key: 'note', title: t('allowlist.col.note'), render: row => row.note || <span className="infrafence__muted">–</span> },
-        { key: 'actor', title: t('allowlist.col.actor'), render: row => row.actor || <span className="infrafence__muted">–</span> },
+        { key: 'note', title: t('allowlist.col.note'), render: row => visible(row.note) || <span className="infrafence__muted">–</span> },
+        { key: 'actor', title: t('allowlist.col.actor'), render: row => visible(row.actor) || <span className="infrafence__muted">–</span> },
         { key: 'added', title: t('allowlist.col.added'), render: row => <Time value={row.added} empty="–" /> },
         {
             key: 'actions',

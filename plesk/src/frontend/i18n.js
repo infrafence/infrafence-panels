@@ -21,6 +21,11 @@ export const t = (key, params = {}) => {
 };
 
 /**
+ * Translates `key.one` or `key.other` by `n` (the languages here have these two forms).
+ */
+export const tn = (key, n, format = String) => t(`${key}.${n === 1 ? 'one' : 'other'}`, { n: format(n) });
+
+/**
  * Translates a code reported by the agent (`group.code`). Unknown codes are shown readably, or
  * exactly as sent with `{ raw: true }`, so a newer agent never breaks the screen.
  */

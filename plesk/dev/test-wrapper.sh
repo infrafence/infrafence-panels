@@ -50,6 +50,11 @@ expect bad_request          bans --limit 0
 expect bad_request          bans --actor admin
 expect bad_request          events --since 'yesterday'
 expect bad_request          status --json
+expect bad_request          map --hours 48
+expect bad_request          map --limit 10
+expect bad_request          score --hours 24
+expect bad_request          ssh-logins --limit 0
+expect bad_request          db-clients --limit 10
 expect invalid_path         scan relative/path --actor admin
 expect invalid_path         scan /var/www/vhosts/../../etc --actor admin
 expect invalid_path         scan '/var/www/vhosts/a b' --actor admin
